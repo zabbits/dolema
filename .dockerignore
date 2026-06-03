@@ -1,0 +1,10 @@
+.git
+target
+data
+.env
+.pnpm-store
+frontend/node_modules
+frontend/dist
+frontend/.vite
+frontend/coverage
+*.log

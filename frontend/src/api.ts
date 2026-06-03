@@ -85,8 +85,8 @@ export function getMe(token: string) {
   return request<MeResponse>('/api/me', { token });
 }
 
-export function getCount(token: string, date: string) {
-  return request<CountResponse>(`/api/counts/${date}`, { token });
+export function getCount(date: string) {
+  return request<CountResponse>(`/api/counts/${date}`);
 }
 
 export function setCount(token: string, date: string, count: number) {
@@ -105,7 +105,6 @@ export function incrementCount(token: string, date: string, delta: 1 | -1) {
   });
 }
 
-export function getCounts(token: string, from: string, to: string) {
-  return request<CountsResponse>(`/api/counts?from=${from}&to=${to}`, { token });
+export function getCounts(from: string, to: string) {
+  return request<CountsResponse>(`/api/counts?from=${from}&to=${to}`);
 }
-

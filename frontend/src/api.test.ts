@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApiError, getCount, request, setCount } from './api';
+import { ApiError, getCount, getCounts, request, setCount } from './api';
 
 describe('api client', () => {
   it('sends bearer tokens and JSON request bodies', async () => {
@@ -28,6 +28,32 @@ describe('api client', () => {
     expect(headers.get('Content-Type')).toBe('application/json');
   });
 
+  it('omits bearer tokens for public count reads', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.startsWith('/api/counts?')) {
+        return new Response(JSON.stringify({ counts: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ date: '2026-06-03', count: 7, updated_at: null }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await getCount('2026-06-03');
+    await getCounts('2026-06-01', '2026-06-30');
+
+    for (const [, init] of fetchMock.mock.calls) {
+      const headers = init?.headers as Headers;
+      expect(headers.get('Authorization')).toBeNull();
+    }
+  });
+
   it('throws ApiError with server error text', async () => {
     vi.stubGlobal(
       'fetch',
@@ -39,7 +65,7 @@ describe('api client', () => {
       ),
     );
 
-    await expect(getCount('bad-token', '2026-06-03')).rejects.toMatchObject({
+    await expect(getCount('2026-06-03')).rejects.toMatchObject({
       name: 'ApiError',
       status: 401,
       message: 'authentication required',

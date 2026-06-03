@@ -174,6 +174,58 @@ async fn set_and_increment_count_clamp_at_zero() {
 }
 
 #[tokio::test]
+async fn count_reads_are_public_and_writes_stay_protected() {
+    let app = TestApp::new().await;
+
+    let (status, body) = app
+        .request(Method::GET, "/counts/2026-06-03", None, None)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["count"], 0);
+
+    let (status, _) = app
+        .request(
+            Method::PUT,
+            "/counts/2026-06-03",
+            None,
+            Some(json!({ "count": 4 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, _) = app
+        .request(
+            Method::POST,
+            "/counts/2026-06-03/increment",
+            None,
+            Some(json!({ "delta": 1 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let token = app.login().await;
+    app.request(
+        Method::PUT,
+        "/counts/2026-06-04",
+        Some(&token),
+        Some(json!({ "count": 6 })),
+    )
+    .await;
+
+    let (status, body) = app
+        .request(
+            Method::GET,
+            "/counts?from=2026-06-03&to=2026-06-04",
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["counts"][0]["count"], 0);
+    assert_eq!(body["counts"][1]["count"], 6);
+}
+
+#[tokio::test]
 async fn increment_count_clamps_at_max_count() {
     let app = TestApp::new().await;
     let token = app.login().await;

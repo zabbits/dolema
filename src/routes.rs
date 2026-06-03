@@ -111,10 +111,8 @@ async fn me(
 
 async fn get_count(
     State(state): State<AppState>,
-    headers: HeaderMap,
     Path(date): Path<String>,
 ) -> Result<Json<CountResponse>, AppError> {
-    authenticated_token_hash(&state, &headers).await?;
     let date = parse_date(&date)?;
     let count = fetch_count(&state, date).await?;
 
@@ -186,10 +184,8 @@ async fn increment_count(
 
 async fn list_counts(
     State(state): State<AppState>,
-    headers: HeaderMap,
     Query(query): Query<CountRangeQuery>,
 ) -> Result<Json<CountsResponse>, AppError> {
-    authenticated_token_hash(&state, &headers).await?;
     let from = parse_date(&query.from)?;
     let to = parse_date(&query.to)?;
 
